@@ -805,9 +805,9 @@ class SOAP(_HaloCatalogue, HandleProvider):
         """
         Get the centre(s) of the bounding box regions for spatial masking.
 
-        The default centre for SOAP is the ``bound_subhalo.centre_of_mass``. The
-        maximum radius of any bound particle is also stored with reference to this
-        centre.
+        SOAP stores the maximum radius of any bound particle with respect to the
+        ``input_halos.halo_centre`` (not the ``bound_subhalo.centre_of_mass``), so this
+        needs to be the centre regardless of the ``centre_type``.
 
         Returns
         -------
@@ -816,7 +816,7 @@ class SOAP(_HaloCatalogue, HandleProvider):
         """
         # should not need to box wrap here but there's a bug upstream
         boxsize = self._catalogue.metadata.boxsize
-        coords = self.bound_subhalo.centre_of_mass.squeeze()
+        coords = self.input_halos.halo_centre.squeeze()
         return coords % boxsize
 
     @property

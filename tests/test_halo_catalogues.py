@@ -1451,6 +1451,22 @@ class TestSOAPWithSWIFTGalaxy:
             atol=abstol_c,
         )
 
+    def test_region_centre(self, toysoap_with_virtual_snapshot):
+        """Check that the region read encloses all bound particles."""
+        toysoap_filename = toysoap_with_virtual_snapshot["toysoap_filename"]
+        with h5py.File(toysoap_filename, "r+") as f:
+            # The radius is relative to the halo centre, so the region should cross the
+            # boundary between the 2 cells at x=5. If it's (incorrectly) relative to the
+            # centre of mass then it doesn't.
+            f["InputHalos/HaloCentre"][0] = [3.0, 2.0, 2.0]
+            f["BoundSubhalo/CentreOfMass"][0] = [2.5, 2.0, 2.0]
+            f["BoundSubhalo/EncloseRadius"][0] = 2.1
+        sg = SWIFTGalaxy(
+            toysoap_with_virtual_snapshot["toysoap_virtual_snapshot_filename"],
+            SOAP(toysoap_filename, soap_index=0, extra_mask=None),
+        )
+        assert sg.gas.masses.size == _n_g_all
+
     @pytest.mark.parametrize("particle_type", _present_particle_types.values())
     def test_masks_compatible(self, sg_soap, particle_type):
         """
