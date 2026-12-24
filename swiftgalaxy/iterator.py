@@ -328,13 +328,12 @@ class SWIFTGalaxies(HandleProvider):
             target_centres + sm.metadata.boxsize,
             target_centres,
         )
+        target_bounds = (
+            target_centres[:, :, np.newaxis] + target_regions
+        ).to_comoving()
         target_region_indices = (
             (
-                (
-                    target_centres[:, :, np.newaxis]
-                    + target_regions
-                    - cell_vertex_origin[np.newaxis, :, np.newaxis]
-                )
+                (target_bounds - cell_vertex_origin[np.newaxis, :, np.newaxis])
                 // sm.cell_size[np.newaxis, :, np.newaxis]
             )
             .to_comoving_value(u.dimensionless)
@@ -343,12 +342,24 @@ class SWIFTGalaxies(HandleProvider):
         unique_region_indices, inv = np.unique(
             target_region_indices, axis=0, return_inverse=True
         )
-        unique_regions = (
-            unique_region_indices + np.array([0.01, 0.99])
-        ) * sm.cell_size[np.newaxis, :, np.newaxis] + cell_vertex_origin[
-            np.newaxis, :, np.newaxis
-        ]
         sorter = np.argsort(inv)
+        region_starts = np.unique(inv[sorter], return_index=True)[1]
+        # Each region is the bounding box of its targets. It's important not to shrink it
+        # (e.g. to avoid touching the neighbouring cells): particles can drift out of
+        # their cell so those just inside of a boundary may belong to the next cell.
+        sorted_bounds = target_bounds[sorter].view(np.ndarray)
+        unique_regions = cosmo_array(
+            np.stack(
+                (
+                    np.minimum.reduceat(sorted_bounds[..., 0], region_starts, axis=0),
+                    np.maximum.reduceat(sorted_bounds[..., 1], region_starts, axis=0),
+                ),
+                axis=2,
+            ),
+            units=target_bounds.units,
+            comoving=True,
+            cosmo_factor=target_bounds.cosmo_factor,
+        )
         # in the following dict
         # regions are the bboxes that can be passed directly to spatial mask
         # (each one an entry along the 0th axis)
@@ -358,8 +369,7 @@ class SWIFTGalaxies(HandleProvider):
         self._sparse_optimized_solution = _IterationSolution(
             regions=unique_regions,
             region_target_indices=np.split(
-                np.arange(inv.size)[sorter],
-                np.unique(inv[sorter], return_index=True)[1][1:],
+                np.arange(inv.size)[sorter], region_starts[1:]
             ),
             cost=np.sum(
                 np.prod(
