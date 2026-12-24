@@ -248,6 +248,26 @@ class TestSWIFTGalaxies:
             count += 1
         assert count == len(sgs.halo_catalogue.index)
 
+    def test_galaxies_after_iteration(self, sgs):
+        """Check that galaxies are still valid after moving on to the next one."""
+        galaxies = list(sgs)
+        assert len(galaxies) == 2
+        for index, sg_from_sgs in zip(sgs.iteration_order, galaxies):
+            assert sg_from_sgs.halo_catalogue.index == index
+            sg = SWIFTGalaxy(
+                sgs.filename, ToyHF(snapfile=sgs.filename, index=int(index))
+            )
+            # the mask is evaluated now
+            assert_allclose_units(sg_from_sgs.gas.particle_ids, sg.gas.particle_ids)
+
+    def test_interrupted_iteration(self, sgs):
+        """Check that the catalogue still has all targets if we stop iterating early."""
+        for sg in sgs:
+            assert sg.halo_catalogue.count == 1
+            break
+        assert sgs.halo_catalogue.count == 2
+        assert sgs.halo_catalogue.index == [0, 1]
+
     def test_warn_on_no_preload(self, toysnap):
         """Check that we warn users if they specify anything to pre-load (deprecated)."""
         with pytest.warns(DeprecationWarning, match="Preloading is no longer required"):
