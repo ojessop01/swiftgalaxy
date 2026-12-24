@@ -1289,10 +1289,9 @@ class Velociraptor(_HaloCatalogue):
                 """
                 Evaluate a mask that selects bound particles.
 
-                Achieved by comparing the ``particle_ids`` to the list of bound particle
-                IDs.
+                Achieved by comparing the particle IDs to the list of bound particle IDs.
 
-                This function must mask the data (``particle_ids``) that it has loaded.
+                This function must mask the data (particle IDs) that it has loaded.
 
                 Returns
                 -------
@@ -1305,8 +1304,9 @@ class Velociraptor(_HaloCatalogue):
                     else self._particles
                 )
                 assert not isinstance(particles, list)  # placate mypy
+                dataset = getattr(sg, group_name)._particle_dataset
                 mask = np.isin(
-                    getattr(sg, group_name)._particle_dataset.particle_ids,
+                    getattr(dataset, sg.id_particle_dataset_name),
                     cosmo_array(
                         particles.particle_ids,
                         comoving=particles.groups_instance.catalogue.units.comoving,
@@ -1315,10 +1315,12 @@ class Velociraptor(_HaloCatalogue):
                     ),
                 )
                 if mask_loaded:
-                    # mask the particle_ids that we loaded
-                    getattr(sg, group_name)._particle_dataset._particle_ids = getattr(
-                        sg, group_name
-                    )._particle_dataset._particle_ids[mask]
+                    # mask the particle ids that we loaded
+                    setattr(
+                        dataset,
+                        f"_{sg.id_particle_dataset_name}",
+                        getattr(dataset, f"_{sg.id_particle_dataset_name}")[mask],
+                    )
                 return mask
 
             return LazyMask(mask_function=lazy_mask)
