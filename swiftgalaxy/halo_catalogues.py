@@ -413,10 +413,29 @@ class _HaloCatalogue(ABC):
             except AttributeError:
                 return None
         obj = getattr(self._catalogue, attr)
-        if self._multi_galaxy_index_mask is not None:
+        if self._multi_galaxy_index_mask is not None and self._has_rows(attr):
             return _MaskHelper(obj, self._multi_galaxy_index_mask)
         else:
             return obj
+
+    def _has_rows(self, attr: str) -> bool:
+        """
+        Check if a catalogue attribute contains data with one row per galaxy.
+
+        Derived classes should override this if the catalogue also has attributes that
+        apply to the entire catalogue (e.g. metadata), these must not be masked.
+
+        Parameters
+        ----------
+        attr : :obj:`str`
+            The name of the catalogue attribute.
+
+        Returns
+        -------
+        :obj:`bool`
+            ``True`` if the attribute should be masked to select a galaxy.
+        """
+        return True
 
     @property
     def count(self) -> int:
@@ -700,6 +719,22 @@ class SOAP(_HaloCatalogue, HandleProvider):
         else:
             sm.constrain_index(self._soap_index)
         self._catalogue = load(self._handle, mask=sm)
+
+    def _has_rows(self, attr: str) -> bool:
+        """
+        Check if a catalogue attribute contains data with one row per galaxy.
+
+        Parameters
+        ----------
+        attr : :obj:`str`
+            The name of the catalogue attribute.
+
+        Returns
+        -------
+        :obj:`bool`
+            ``True`` for groups of properties (not e.g. ``metadata`` or ``units``).
+        """
+        return attr in self._catalogue.metadata.present_group_names
 
     @staticmethod
     def _get_unmasked_index(
@@ -1202,6 +1237,22 @@ class Velociraptor(_HaloCatalogue):
                 halo_index=self._halo_index
             )
         return
+
+    def _has_rows(self, attr: str) -> bool:
+        """
+        Check if a catalogue attribute contains data with one row per galaxy.
+
+        Parameters
+        ----------
+        attr : :obj:`str`
+            The name of the catalogue attribute.
+
+        Returns
+        -------
+        :obj:`bool`
+            ``True`` for field collections (not e.g. ``units`` or ``z``).
+        """
+        return attr in self._catalogue.valid_field_metadata
 
     def _generate_spatial_mask(self, snapshot_filename: str) -> SWIFTMask:
         """
