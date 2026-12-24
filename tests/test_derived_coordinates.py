@@ -139,13 +139,29 @@ class TestSphericalCoordinates:
             * u.rad
         )
         v_theta_from_cartesian = (
-            np.sin(theta_from_cartesian) * np.cos(phi_from_cartesian) * vxyz[:, 0]
-            + np.sin(theta_from_cartesian) * np.sin(phi_from_cartesian) * vxyz[:, 1]
-            - np.cos(theta_from_cartesian) * vxyz[:, 2]
+            -np.sin(theta_from_cartesian) * np.cos(phi_from_cartesian) * vxyz[:, 0]
+            - np.sin(theta_from_cartesian) * np.sin(phi_from_cartesian) * vxyz[:, 1]
+            + np.cos(theta_from_cartesian) * vxyz[:, 2]
         )
         assert_allclose_units(
             spherical_v_theta, v_theta_from_cartesian, rtol=1.0e-4, atol=abstol_v
         )
+
+    def test_spherical_velocities_match_rate_of_change(self, sg):
+        """Check that the signs of the velocities match changes in the coordinates."""
+        r = sg.gas.spherical_coordinates.r
+        theta = sg.gas.spherical_coordinates.theta
+        v_r = sg.gas.spherical_velocities.r
+        v_theta = sg.gas.spherical_velocities.theta
+        dt = 1 * u.yr
+        sg.gas.coordinates = sg.gas.coordinates + sg.gas.velocities * dt
+        sg.gas._void_derived_coordinates()
+        dr = sg.gas.spherical_coordinates.r - r
+        dtheta = sg.gas.spherical_coordinates.theta - theta
+        # avoid particles near the centre or poles where the rates change quickly
+        mask = np.logical_and(r > 1 * u.kpc, np.abs(theta) < 1 * u.rad)
+        assert (np.sign(dr) == np.sign(v_r))[mask].all()
+        assert (np.sign(dtheta) == np.sign(v_theta))[mask].all()
 
     @pytest.mark.parametrize("particle_name", _present_particle_types.values())
     @pytest.mark.parametrize("alias", ("phi", "lon", "longitude", "az", "azimuth"))

@@ -1151,9 +1151,9 @@ class _SWIFTGroupDatasetHelper(__SWIFTGroupDataset):
                 + _sin_t * self.cartesian_velocities.z
             )
             v_t = (
-                _sin_t * _cos_p * self.cartesian_velocities.x
-                + _sin_t * _sin_p * self.cartesian_velocities.y
-                - _cos_t * self.cartesian_velocities.z
+                -_sin_t * _cos_p * self.cartesian_velocities.x
+                - _sin_t * _sin_p * self.cartesian_velocities.y
+                + _cos_t * self.cartesian_velocities.z
             )
             if self._cylindrical_velocities is not None:
                 v_p = self.cylindrical_velocities.phi
