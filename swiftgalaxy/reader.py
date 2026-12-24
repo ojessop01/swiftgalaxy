@@ -272,6 +272,8 @@ def _data_write_wrapper(prop: str) -> Callable:
             The value to assign to the dataset.
         """
         setattr(self._internal_dataset, f"_{prop}", value)
+        if isinstance(self, _SWIFTGroupDatasetHelper):
+            self._void_derived_coordinates_from(prop)
         return
 
     return wrapper
@@ -302,6 +304,8 @@ def _data_delete_wrapper(prop: str) -> Callable:
             The instance of the class passed to the wrapped function.
         """
         setattr(self._internal_dataset, f"_{prop}", None)
+        if isinstance(self, _SWIFTGroupDatasetHelper):
+            self._void_derived_coordinates_from(prop)
         return
 
     return wrapper
@@ -890,9 +894,10 @@ class _SWIFTGroupDatasetHelper(__SWIFTGroupDataset):
                             getattr(getattr(self, field_name), named_column)[mask.mask],
                         )
             elif getattr(self._particle_dataset, f"_{field_name}") is not None:
+                # bypass our setter, we can keep the derived coordinates and mask them
                 setattr(
-                    self,
-                    field_name,
+                    self._particle_dataset,
+                    f"_{field_name}",
                     getattr(self, field_name)[mask.mask],
                 )
         # also the derived coordinates, if any:
@@ -1378,6 +1383,24 @@ class _SWIFTGroupDatasetHelper(__SWIFTGroupDataset):
         self._cylindrical_coordinates = None
         self._spherical_velocities = None
         self._cylindrical_velocities = None
+        return
+
+    def _void_derived_coordinates_from(self, field_name: str) -> None:
+        """
+        Reset any spherical/cylindrical coordinates that depend on a dataset.
+
+        E.g. because the user assigned new values to the dataset.
+
+        Parameters
+        ----------
+        field_name : :obj:`str`
+            The name of the dataset.
+        """
+        if field_name in (
+            self._swiftgalaxy.coordinates_dataset_name,
+            self._swiftgalaxy.velocities_dataset_name,
+        ):
+            self._void_derived_coordinates()
         return
 
 

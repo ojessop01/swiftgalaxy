@@ -508,6 +508,29 @@ class TestInteractionWithCoordinateTransformations:
         after = getattr(getattr(sg, particle_name), f"cartesian_{coordinate_type}").xyz
         assert_allclose_units(after, expected, rtol=1.0e-4, atol=tol)
 
+    @pytest.mark.parametrize("coordinate_type", ("spherical", "cylindrical"))
+    def test_modified_cartesian_coordinates(self, sg, coordinate_type):
+        """Check that we re-evaluate if the user sets new coordinates or velocities."""
+
+        def get_radii():
+            return (
+                getattr(sg.gas, f"{coordinate_type}_coordinates").radius,
+                getattr(sg.gas, f"{coordinate_type}_velocities").radius,
+            )
+
+        r, v_r = get_radii()
+        sg.gas.coordinates = 2 * sg.gas.coordinates
+        sg.gas.velocities = 3 * sg.gas.velocities
+        new_r, new_v_r = get_radii()
+        assert_allclose_units(new_r, 2 * r)
+        assert_allclose_units(new_v_r, 3 * v_r)
+        # deleting means that we go back to the values in the file
+        del sg.gas.coordinates
+        del sg.gas.velocities
+        new_r, new_v_r = get_radii()
+        assert_allclose_units(new_r, r)
+        assert_allclose_units(new_v_r, v_r)
+
 
 class TestInteractionWithMasking:
     """Test that coordinate data always share the mask of the source data."""
