@@ -1,6 +1,7 @@
 """Test routines handling coordinate transformations of :mod:`swiftgalaxy` objects."""
 
 import pytest
+import h5py
 import numpy as np
 import unyt as u
 from unyt.testing import assert_allclose_units
@@ -482,6 +483,28 @@ class TestManualCoordinateTransformations:
         wrapped = _apply_box_wrap(xyz, boxsize=None, current_transform=None)
         assert wrapped is xyz
         assert_allclose_units(wrapped, xyz)
+
+    def test_transforms_like_field_missing(self, toysnap):
+        """Check that fields to transform don't have to exist for all particle types."""
+        with h5py.File(toysnap["toysnap_filename"], "r+") as f:
+            for ptype in (1, 4, 5):
+                del f[f"PartType{ptype}/ExtraCoordinates"]
+                del f[f"PartType{ptype}/ExtraVelocities"]
+        sg = SWIFTGalaxy(
+            toysnap["toysnap_filename"],
+            ToyHF(snapfile=toysnap["toysnap_filename"]),
+            transforms_like_coordinates={"extra_coordinates"},
+            transforms_like_velocities={"extra_velocities"},
+        )
+        sg.gas.extra_coordinates
+        sg.gas.extra_velocities
+        sg.rotate(Rotation.from_rotvec([0.1, 0.2, 0.3]))
+        sg.recentre(sg.gas.coordinates[0])
+        sg.recentre_velocity(sg.gas.velocities[0])
+        assert_allclose_units(
+            sg.gas.extra_coordinates, sg.gas.coordinates, atol=abstol_c
+        )
+        assert_allclose_units(sg.gas.extra_velocities, sg.gas.velocities, atol=abstol_v)
 
     @pytest.mark.parametrize("coordinate_name", ("coordinates", "extra_coordinates"))
     @pytest.mark.parametrize("particle_name", _present_particle_types.values())

@@ -1419,16 +1419,16 @@ class SWIFTGalaxy(SWIFTDataset):
         the position and velocity centres defined by the ``halo_catalogue``.
 
     transforms_like_coordinates : :obj:`set` (optional), default: ``set()``
-        Names of fields that behave as spatial coordinates. It is assumed that
-        these exist for all present particle types. When the coordinate system
+        Names of fields that behave as spatial coordinates. These don't need to
+        exist for all particle types. When the coordinate system
         is rotated or translated, the associated arrays will be transformed
         accordingly. The ``coordinates`` dataset (or its alternative name given
         in the ``coordinates_dataset_name`` parameter) is implicitly assumed to
         behave as spatial coordinates.
 
     transforms_like_velocities : :obj:`set` (optional), default: ``set()``
-        Names of fields that behave as velocities. It is assumed that these
-        exist for all present particle types. When the coordinate system is
+        Names of fields that behave as velocities. These don't need to
+        exist for all particle types. When the coordinate system is
         rotated or boosted, the associated arrays will be transformed
         accordingly. The ``velocities`` dataset (or its alternative name given
         in the ``velocities_dataset_name`` parameter) is implicitly assumed to
@@ -1723,8 +1723,8 @@ class SWIFTGalaxy(SWIFTDataset):
 
         transforms_like_coordinates : :obj:`set` containing :obj:`str`s, \
         default: ``set()``
-            Names of fields that behave as spatial coordinates. It is assumed that
-            these exist for all present particle types. When the coordinate system
+            Names of fields that behave as spatial coordinates. These don't need to
+            exist for all particle types. When the coordinate system
             is rotated or translated, the associated arrays will be transformed
             accordingly. The ``coordinates`` dataset (or its alternative name given
             in the ``coordinates_dataset_name`` parameter) is implicitly assumed to
@@ -1732,8 +1732,8 @@ class SWIFTGalaxy(SWIFTDataset):
 
         transforms_like_velocities : :obj:`set` containing :obj:`str`s, \
         default: ``set()``
-            Names of fields that behave as velocities. It is assumed that these
-            exist for all present particle types. When the coordinate system is
+            Names of fields that behave as velocities. These don't need to
+            exist for all particle types. When the coordinate system is
             rotated or boosted, the associated arrays will be transformed
             accordingly. The ``velocities`` dataset (or its alternative name given
             in the ``velocities_dataset_name`` parameter) is implicitly assumed to
@@ -2010,7 +2010,7 @@ class SWIFTGalaxy(SWIFTDataset):
         for particle_name in self.metadata.present_group_names:
             dataset = getattr(self, particle_name)._particle_dataset
             for field_name in rotatable:
-                field_data = getattr(dataset, f"_{field_name}")
+                field_data = getattr(dataset, f"_{field_name}", None)
                 if field_data is not None:
                     field_data = _apply_rotation(field_data, rotation)
                     setattr(dataset, f"_{field_name}", field_data)
@@ -2052,7 +2052,7 @@ class SWIFTGalaxy(SWIFTDataset):
         for particle_name in self.metadata.present_group_names:
             dataset = getattr(self, particle_name)._particle_dataset
             for field_name in transformable:
-                field_data = getattr(dataset, f"_{field_name}")
+                field_data = getattr(dataset, f"_{field_name}", None)
                 if field_data is not None:
                     field_data = _apply_rigid_transform(
                         field_data, rigid_transform, transform_units
@@ -2088,7 +2088,7 @@ class SWIFTGalaxy(SWIFTDataset):
         for particle_name in self.metadata.present_group_names:
             dataset = getattr(self, particle_name)._particle_dataset
             for field_name in translatable:
-                field_data = getattr(dataset, f"_{field_name}")
+                field_data = getattr(dataset, f"_{field_name}", None)
                 if field_data is not None:
                     field_data = _apply_translation(field_data, translation)
                     setattr(dataset, f"_{field_name}", field_data)
@@ -2294,7 +2294,7 @@ class SWIFTGalaxy(SWIFTDataset):
         for particle_name in self.metadata.present_group_names:
             dataset = getattr(self, particle_name)._particle_dataset
             for field_name in self.transforms_like_coordinates:
-                field_data = getattr(dataset, f"_{field_name}")
+                field_data = getattr(dataset, f"_{field_name}", None)
                 if field_data is not None:
                     field_data = _apply_box_wrap(
                         field_data,

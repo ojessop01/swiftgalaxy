@@ -95,16 +95,16 @@ class SWIFTGalaxies(HandleProvider):
         Deprecated and ignored.
 
     transforms_like_coordinates : :obj:`set` (optional), default: ``set()``
-        Names of fields that behave as velocities. It is assumed that these
-        exist for all present particle types. When the coordinate system is
-        rotated or boosted, the associated arrays will be transformed
-        accordingly. The ``velocities`` dataset (or its alternative name given
-        in the ``velocities_dataset_name`` parameter) is implicitly assumed to
-        behave as velocities.
+        Names of fields that behave as spatial coordinates. These don't need to
+        exist for all particle types. When the coordinate system
+        is rotated or translated, the associated arrays will be transformed
+        accordingly. The ``coordinates`` dataset (or its alternative name given
+        in the ``coordinates_dataset_name`` parameter) is implicitly assumed to
+        behave as spatial coordinates.
 
     transforms_like_velocities : :obj:`set` (optional), default: ``set()``
-        Names of fields that behave as velocities. It is assumed that these
-        exist for all present particle types. When the coordinate system is
+        Names of fields that behave as velocities. These don't need to
+        exist for all particle types. When the coordinate system is
         rotated or boosted, the associated arrays will be transformed
         accordingly. The ``velocities`` dataset (or its alternative name given
         in the ``velocities_dataset_name`` parameter) is implicitly assumed to
