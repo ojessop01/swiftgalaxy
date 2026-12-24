@@ -236,8 +236,13 @@ def _data_read_wrapper(prop: str) -> Callable:
         if getattr(self._internal_dataset, f"_{prop}") is None:
             # going to read from file: apply masks, transforms
             data = getattr(self._data_server._internal_dataset, prop)  # raw data loaded
-            data = self._apply_data_mask(data)
-            data = self._apply_transforms(data, prop)
+            try:
+                data = self._apply_data_mask(data)
+                data = self._apply_transforms(data, prop)
+            except BaseException:
+                # don't leave the raw data behind to be returned by the next access
+                setattr(self._internal_dataset, f"_{prop}", None)
+                raise
             setattr(self._internal_dataset, f"_{prop}", data)
         return getattr(self._internal_dataset, f"_{prop}")
 

@@ -134,6 +134,19 @@ class TestMaskingSWIFTGalaxy:
             neutral_before[mask], neutral, rtol=reltol_nd, atol=abstol_nd
         )
 
+    def test_failed_mask(self, toysnap):
+        """Check that unmasked data aren't left in memory when a mask can't be applied."""
+        sg = SWIFTGalaxy(
+            toysnap["toysnap_filename"],
+            ToyHF(
+                snapfile=toysnap["toysnap_filename"],
+                extra_mask=MaskCollection(gas=np.ones(10, dtype=bool)),
+            ),
+        )
+        for attempt in range(2):
+            with pytest.raises(IndexError, match="boolean index did not match"):
+                sg.gas.masses
+
     def test_mask_without_spatial_mask(self, sg_no_hf):
         """
         Check that if we have no masks we read everything in the box (and warn about it).
