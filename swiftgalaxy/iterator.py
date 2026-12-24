@@ -429,16 +429,19 @@ class SWIFTGalaxies(HandleProvider):
         unique_regions = list()
         for unique_region_index in range(unique_grid_regions.shape[0]):
             umask = unique_region_index == inv
-            masked_target_sizes = (
-                target_sizes[umask]
-                if self.halo_catalogue._user_spatial_offsets is None
-                else target_sizes
-            )
+            if self.halo_catalogue._user_spatial_offsets is None:
+                lower_margins = upper_margins = target_sizes[umask]
+            else:
+                # the offsets don't need to be symmetric or enclose the centre, so make
+                # sure that we reach the furthest one on each side
+                offsets = self.halo_catalogue._user_spatial_offsets
+                lower_margins = np.maximum(target_sizes, -offsets[:, 0])
+                upper_margins = np.maximum(target_sizes, offsets[:, 1])
             unique_regions.append(
                 np.vstack(
                     (
-                        np.min(target_centres[umask] - masked_target_sizes, axis=0),
-                        np.max(target_centres[umask] + masked_target_sizes, axis=0),
+                        np.min(target_centres[umask] - lower_margins, axis=0),
+                        np.max(target_centres[umask] + upper_margins, axis=0),
                     )
                 ).T
             )
