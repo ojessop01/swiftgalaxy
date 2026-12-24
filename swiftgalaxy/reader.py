@@ -365,6 +365,11 @@ class _CoordinateHelper(object):
         :class:`~swiftsimio.objects.cosmo_array`
             The requested coordinate array.
         """
+        # check __dict__, self._masks would recurse if it's not set yet (e.g. in a copy)
+        if attr not in self.__dict__.get("_masks", {}):
+            raise AttributeError(
+                f"'{type(self).__name__}' object has no attribute '{attr}'"
+            )
         return self._coordinates[self._masks[attr]]
 
     def __str__(self) -> str:

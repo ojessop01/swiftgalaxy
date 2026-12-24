@@ -1,5 +1,6 @@
 """Test copying instances of our classes."""
 
+import pickle
 import numpy as np
 from copy import copy, deepcopy
 import pytest
@@ -186,6 +187,13 @@ class TestCopyMaskCollection:
                 assert all(comparison)
         assert all(mc.lazy_evaluated.mask == mc_copy.lazy_evaluated.mask)
         assert mc.lazy_unevaluated.mask == mc_copy.lazy_unevaluated.mask
+
+    def test_pickle_mask_collection(self):
+        """Test that masks survive pickling."""
+        mc = MaskCollection(gas=np.arange(3), dark_matter=np.s_[:20])
+        mc_unpickled = pickle.loads(pickle.dumps(mc))
+        assert mc_unpickled.gas == mc.gas
+        assert mc_unpickled.dark_matter == mc.dark_matter
 
 
 class TestCopyHaloCatalogue:
