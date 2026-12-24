@@ -84,6 +84,20 @@ class TestCopySWIFTGalaxy:
             assert sg_copy.gas._cylindrical_coordinates is None
             assert sg_copy.gas._cylindrical_velocities is None
 
+    @pytest.mark.parametrize("mask", (None, np.s_[...], np.s_[:100]))
+    def test_modify_copy_in_place(self, sg, mask):
+        """Test that modifying the arrays of a copy doesn't modify the original."""
+        masses = sg.gas.masses.copy()
+        neutral = sg.gas.hydrogen_ionization_fractions.neutral.copy()
+        r = sg.gas.spherical_coordinates.r.copy()
+        sg_copy = deepcopy(sg) if mask is None else sg[MaskCollection(gas=mask)]
+        sg_copy.gas.masses.convert_to_units(u.g)
+        sg_copy.gas.hydrogen_ionization_fractions.neutral[...] = 0
+        sg_copy.gas.spherical_coordinates.r[...] = 0 * u.Mpc
+        assert_allclose_units(sg.gas.masses, masses)
+        assert_allclose_units(sg.gas.hydrogen_ionization_fractions.neutral, neutral)
+        assert_allclose_units(sg.gas.spherical_coordinates.r, r)
+
 
 class TestCopyDataset:
     """Test copying instances of the dataset wrapper class."""
