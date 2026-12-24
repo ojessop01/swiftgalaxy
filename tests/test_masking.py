@@ -7,7 +7,7 @@ import unyt as u
 from unyt.testing import assert_allclose_units
 from swiftsimio import cosmo_quantity
 from swiftgalaxy import MaskCollection, SWIFTGalaxy
-from swiftgalaxy.halo_catalogues import Standalone
+from swiftgalaxy.halo_catalogues import SOAP, Standalone
 from swiftgalaxy.demo_data import (
     ToyHF,
     _present_particle_types,
@@ -265,6 +265,27 @@ class TestMaskingSWIFTGalaxy:
         assert sg_soap.gas.group_nr_bound.size == 100
         # and check we haven't loaded the DM group IDs, just to be sure:
         assert sg_soap.dark_matter._particle_dataset._group_nr_bound is None
+
+    def test_mask_before_loading(self, sg_hf):
+        """Check that data used to evaluate the first mask get the second mask too."""
+        sg_hf.mask_particles(MaskCollection(gas=np.s_[:10]))
+        # the first read evaluates the masks
+        assert sg_hf.gas.masses.size == 10
+        assert sg_hf.gas.particle_ids.size == 10
+        if isinstance(sg_hf.halo_catalogue, SOAP):
+            assert sg_hf.gas.group_nr_bound.size == 10
+
+    @pytest.mark.parametrize("load_original_first", (True, False))
+    def test_copy_before_loading(self, sg_hf, load_original_first):
+        """Check that an object and its copy don't interfere when evaluating masks."""
+        sg_copy = sg_hf[MaskCollection(gas=np.s_[:10])]
+        if load_original_first:
+            sg_hf.gas.particle_ids
+            assert sg_copy.gas.masses.size == 10
+        else:
+            assert sg_copy.gas.masses.size == 10
+            assert sg_hf.gas.masses.size == sg_hf.gas.particle_ids.size
+        assert_allclose_units(sg_hf.gas.particle_ids[:10], sg_copy.gas.particle_ids)
 
     @pytest.mark.parametrize("load_before", (True, False))
     def test_get_bound_only_mask(self, sg_hf, load_before):

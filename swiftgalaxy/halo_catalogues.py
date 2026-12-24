@@ -914,31 +914,35 @@ class SOAP(_HaloCatalogue, HandleProvider):
                 This is achieved by comparing the particle group membership dataset
                 ``group_nr_bound`` to the halo catalogue index.
 
-                This function must mask the data (``group_nr_bound``) that it has loaded.
-
                 Returns
                 -------
                 :class:`~numpy.ndarray`
                     The mask that selects bound particles.
                 """
-                group_nr_bound = (
-                    getattr(sg, group_name).group_nr_bound
-                    if load_masked
-                    else getattr(sg, group_name)._particle_dataset.group_nr_bound
-                )
+                if load_masked:
+                    group_nr_bound = getattr(sg, group_name).group_nr_bound
+                elif mask_loaded:
+                    group_nr_bound = getattr(sg, group_name)._read_unmasked(
+                        "group_nr_bound"
+                    )
+                else:
+                    group_nr_bound = getattr(
+                        sg, group_name
+                    )._particle_dataset.group_nr_bound
                 mask = group_nr_bound.to_physical_value(
                     u.dimensionless
                 ) == self.input_halos.halo_catalogue_index.to_physical_value(
                     u.dimensionless
                 )
-                if mask_loaded:
-                    # mask the group_nr_bound array that we loaded
-                    getattr(sg, group_name)._particle_dataset._group_nr_bound = getattr(
+                if mask_loaded and getattr(sg._extra_mask, group_name) is this_mask:
+                    # no other masks to apply, keep the data to avoid reading it again
+                    getattr(
                         sg, group_name
-                    )._particle_dataset._group_nr_bound[mask]
+                    )._particle_dataset._group_nr_bound = group_nr_bound[mask]
                 return mask
 
-            return LazyMask(mask_function=lazy_mask)
+            this_mask = LazyMask(mask_function=lazy_mask)
+            return this_mask
 
         return MaskCollection(
             **{
@@ -1292,8 +1296,6 @@ class Velociraptor(_HaloCatalogue):
                 Achieved by comparing the ``particle_ids`` to the list of bound particle
                 IDs.
 
-                This function must mask the data (``particle_ids``) that it has loaded.
-
                 Returns
                 -------
                 :class:`~numpy.ndarray`
@@ -1305,11 +1307,16 @@ class Velociraptor(_HaloCatalogue):
                     else self._particles
                 )
                 assert not isinstance(particles, list)  # placate mypy
-                particle_ids = (
-                    getattr(sg, group_name).particle_ids
-                    if load_masked
-                    else getattr(sg, group_name)._particle_dataset.particle_ids
-                )
+                if load_masked:
+                    particle_ids = getattr(sg, group_name).particle_ids
+                elif mask_loaded:
+                    particle_ids = getattr(sg, group_name)._read_unmasked(
+                        "particle_ids"
+                    )
+                else:
+                    particle_ids = getattr(
+                        sg, group_name
+                    )._particle_dataset.particle_ids
                 mask = np.isin(
                     particle_ids,
                     cosmo_array(
@@ -1319,14 +1326,15 @@ class Velociraptor(_HaloCatalogue):
                         scale_exponent=0,
                     ),
                 )
-                if mask_loaded:
-                    # mask the particle_ids that we loaded
-                    getattr(sg, group_name)._particle_dataset._particle_ids = getattr(
+                if mask_loaded and getattr(sg._extra_mask, group_name) is this_mask:
+                    # no other masks to apply, keep the data to avoid reading it again
+                    getattr(
                         sg, group_name
-                    )._particle_dataset._particle_ids[mask]
+                    )._particle_dataset._particle_ids = particle_ids[mask]
                 return mask
 
-            return LazyMask(mask_function=lazy_mask)
+            this_mask = LazyMask(mask_function=lazy_mask)
+            return this_mask
 
         return MaskCollection(
             **{
@@ -1882,8 +1890,6 @@ class Caesar(_HaloCatalogue):
 
                 Achieved by comparing the lists of bound particle indices to the ranges
                 read in the spatial mask.
-
-                This function must mask the data that it has loaded, but it loads nothing.
 
                 Returns
                 -------
