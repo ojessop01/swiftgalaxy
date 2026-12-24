@@ -288,6 +288,26 @@ class SWIFTGalaxies(HandleProvider):
         """
         return np.concatenate(self._solution["region_target_indices"])
 
+    @property
+    def _target_centres(self) -> cosmo_array:
+        """
+        Get the centres of the regions to be read for each target.
+
+        The spatial offsets optionally provided by the user are relative to the centre of
+        the object of interest. Otherwise the aperture provided by the halo catalogue is
+        used, and it can be defined relative to a different centre.
+
+        Returns
+        -------
+        :class:`~swiftsimio.objects.cosmo_array`
+            The centres, with shape (N, 3).
+        """
+        return np.atleast_2d(
+            self.halo_catalogue._region_centre
+            if self.halo_catalogue._user_spatial_offsets is None
+            else self.halo_catalogue.centre
+        )
+
     def _eval_sparse_optimized_solution(self) -> None:
         """
         Evaluate an iteration scheme optimized for targets sparsely distributed in space.
@@ -304,7 +324,7 @@ class SWIFTGalaxies(HandleProvider):
         interest in each of the regions; ``"cost"`` containing the cost (in top-level cell
         read operations) of this iteration scheme.
         """
-        target_centres = np.atleast_2d(self.halo_catalogue._region_centre)
+        target_centres = self._target_centres
         if self.halo_catalogue._user_spatial_offsets is not None:
             target_regions = self.halo_catalogue._user_spatial_offsets[np.newaxis, ...]
         else:
@@ -390,7 +410,7 @@ class SWIFTGalaxies(HandleProvider):
         example if the region has a side lengths of 1.8 cells, this could touch either 2
         or 3 cells, depending on where in the grid the vertex lands.
         """
-        target_centres = np.atleast_2d(self.halo_catalogue._region_centre)
+        target_centres = self._target_centres
         if self.halo_catalogue._user_spatial_offsets is not None:
             target_sizes = np.diff(self.halo_catalogue._user_spatial_offsets).T
         else:
