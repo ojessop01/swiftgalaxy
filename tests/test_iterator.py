@@ -1,5 +1,6 @@
 """Test the tools for iterating over :class:`~swiftgalaxy.reader.SWIFTGalaxy`s."""
 
+import h5py
 import pytest
 import re
 from pathlib import Path
@@ -204,6 +205,42 @@ class TestSWIFTGalaxies:
                 assert_allclose_units(
                     sgs._solution[k], dense_solution[k], atol=0.001 * u.Mpc
                 )
+
+    @pytest.mark.parametrize("optimize_iteration", ("dense", "sparse"))
+    def test_offsets_not_enclosing_centre(self, toysnap, optimize_iteration):
+        """Check that we read the right region if it doesn't contain the centre."""
+        sgs = SWIFTGalaxies(
+            toysnap["toysnap_filename"],
+            Standalone(
+                centre=cosmo_array(
+                    [[2.0] * 3, [2.1] * 3],
+                    u.Mpc,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=1,
+                ),
+                velocity_centre=cosmo_array(
+                    [[0, 0, 0]] * 2,
+                    u.km / u.s,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=0,
+                ),
+                spatial_offsets=cosmo_array(
+                    [[4.0, 4.5], [-0.5, 0.5], [-0.5, 0.5]],
+                    u.Mpc,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=1,
+                ),
+            ),
+            optimize_iteration=optimize_iteration,
+        )
+        with h5py.File(toysnap["toysnap_filename"], "r") as f:
+            # the region is entirely in the second of 2 cells
+            particle_ids = f["PartType0/ParticleIDs"][f["Cells/Counts/PartType0"][0] :]
+        for sg in sgs:
+            assert np.isin(particle_ids, sg.gas.particle_ids).all()
 
     def test_iteration_order(self, sgs):
         """Check that the iteration order is that computed for the two optimizations."""
