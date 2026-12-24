@@ -577,6 +577,9 @@ class SWIFTGalaxies(HandleProvider):
                 elif self.auto_recentre:
                     swift_galaxy.recentre(self.halo_catalogue.centre)
                     swift_galaxy.recentre_velocity(self.halo_catalogue.velocity_centre)
+                else:
+                    # coordinates already read by the server are not wrapped yet
+                    swift_galaxy.wrap_box()
                 yield swift_galaxy
                 self.halo_catalogue._unmask_multi_galaxy()
 

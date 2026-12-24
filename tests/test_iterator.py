@@ -699,6 +699,42 @@ class TestSWIFTGalaxies:
         for sg in sgs:
             assert np.allclose(sg.centre, np.zeros(3))
 
+    def test_box_wrap_with_auto_recentre_off(self, toysnap):
+        """Check that coordinates are wrapped in the same way for all galaxies."""
+        sgs = SWIFTGalaxies(
+            toysnap["toysnap_filename"],
+            Standalone(
+                centre=cosmo_array(
+                    [[8.0] * 3, [8.1] * 3],
+                    u.Mpc,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=1,
+                ),
+                velocity_centre=cosmo_array(
+                    [[0, 0, 0]] * 2,
+                    u.km / u.s,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=0,
+                ),
+                spatial_offsets=cosmo_array(
+                    [[-0.5, 0.5]] * 3,
+                    u.Mpc,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=1,
+                ),
+            ),
+            auto_recentre=False,
+        )
+        # only a problem if the data are shared
+        assert len(sgs._solution["regions"]) == 1
+        for sg in sgs:
+            # region covers x > 5
+            assert (sg.gas.coordinates[:, 0] <= 0 * u.Mpc).all()
+            assert (np.abs(sg.gas.coordinates) <= sg.metadata.boxsize / 2).all()
+
     def test_read_caching(self, toysnap):
         """Check that we can re-use raw data read for a region through _data_server."""
         server = SWIFTGalaxy(
