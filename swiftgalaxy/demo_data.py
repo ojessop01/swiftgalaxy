@@ -558,9 +558,6 @@ class ToyHF(_HaloCatalogue):
                 """
                 "Evaluate" a mask that selects bound particles.
 
-                This function must optionally mask the data (``particle_ids``) that it
-                has loaded.
-
                 Returns
                 -------
                 :class:`~numpy.ndarray`, :obj:`slice` or :obj:`Ellipsis`
@@ -631,6 +628,10 @@ class ToyHF(_HaloCatalogue):
                     particle_ids = getattr(
                         getattr(sg, group_name), sg.id_particle_dataset_name
                     )
+                elif mask_loaded:
+                    particle_ids = getattr(sg, group_name)._read_unmasked(
+                        sg.id_particle_dataset_name
+                    )
                 else:
                     particle_ids = getattr(
                         getattr(sg, group_name)._particle_dataset,
@@ -640,15 +641,12 @@ class ToyHF(_HaloCatalogue):
                     particle_ids.to_physical_value(u.dimensionless),
                     bound_ids,
                 )
-                if mask_loaded:
-                    # mask the particle_ids
+                if mask_loaded and getattr(sg._extra_mask, group_name) is this_mask:
+                    # no other masks to apply, keep the data to avoid reading it again
                     setattr(
                         getattr(sg, group_name)._particle_dataset,
                         f"_{sg.id_particle_dataset_name}",
-                        getattr(
-                            getattr(sg, group_name)._particle_dataset,
-                            f"_{sg.id_particle_dataset_name}",
-                        )[mask],
+                        particle_ids[mask],
                     )
                 assert (
                     isinstance(mask, np.ndarray)
@@ -657,7 +655,8 @@ class ToyHF(_HaloCatalogue):
                 )  # placate mypy
                 return mask
 
-            return LazyMask(mask_function=lazy_mask)
+            this_mask = LazyMask(mask_function=lazy_mask)
+            return this_mask
 
         return MaskCollection(
             **{

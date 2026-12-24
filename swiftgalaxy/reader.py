@@ -855,6 +855,31 @@ class _SWIFTGroupDatasetHelper(__SWIFTGroupDataset):
         mask = getattr(self._swiftgalaxy._extra_mask, self._particle_dataset.group_name)
         return data[mask.mask]
 
+    def _read_unmasked(self, field_name: str) -> cosmo_array:
+        """
+        Read a dataset for the entire spatial mask region (for internal use).
+
+        Evaluating a mask needs the data without any masks applied. The values already in
+        memory can't be used because they might have been masked. They are left as they
+        were.
+
+        Parameters
+        ----------
+        field_name : :obj:`str`
+            The name of the dataset to read.
+
+        Returns
+        -------
+        :class:`~swiftsimio.objects.cosmo_array`
+            The data without any masks or transformations applied.
+        """
+        data_in_memory = getattr(self._particle_dataset, f"_{field_name}")
+        setattr(self._particle_dataset, f"_{field_name}", None)
+        try:
+            return getattr(self._particle_dataset, field_name)
+        finally:
+            setattr(self._particle_dataset, f"_{field_name}", data_in_memory)
+
     def _mask_dataset(self, mask: LazyMask) -> None:
         """
         Apply a mask to this data set.
