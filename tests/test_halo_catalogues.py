@@ -933,6 +933,12 @@ class TestCaesarWithSWIFTGalaxy:
                     == getattr(sg._extra_mask, ptype).mask
                 )
 
+    def test_other_particle_type(self, sg_caesar):
+        """Check that no particles are bound for a type that caesar doesn't track."""
+        sg_caesar.metadata.num_part[2] = 1  # claim that there's a "boundary" particle
+        mask_collection = sg_caesar.halo_catalogue._generate_bound_only_mask(sg_caesar)
+        assert mask_collection.boundary.mask == np.s_[:0]
+
     @pytest.mark.parametrize("group_type", ["halo", "galaxy"])
     def test_incomplete_catalogue(self, toysnap, group_type):
         """
