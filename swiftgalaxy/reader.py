@@ -2080,6 +2080,18 @@ class SWIFTGalaxy(SWIFTDataset):
             If ``True``, translate the velocity coordinates, else translate the spatial
             coordinates.
         """
+        if not hasattr(translation, "comoving"):
+            # decide this once so that all arrays (including any loaded later) agree
+            warn(
+                "Translation assumed to be in comoving (not physical) coordinates.",
+                category=RuntimeWarning,
+            )
+            translation = cosmo_array(
+                translation,
+                comoving=True,
+                scale_factor=self.metadata.scale_factor,
+                scale_exponent=0 if boost else 1,
+            )
         translatable = (
             self.transforms_like_velocities
             if boost
@@ -2096,18 +2108,9 @@ class SWIFTGalaxy(SWIFTDataset):
             transform_units = self.metadata.units.length / self.metadata.units.time
         else:
             transform_units = self.metadata.units.length
-        if hasattr(translation, "comoving"):
-            rigid_transform = RigidTransform.from_translation(
-                translation.to_comoving_value(transform_units)
-            )
-        else:
-            rigid_transform = RigidTransform.from_translation(
-                translation.to_value(transform_units)
-            )
-            warn(
-                "Translation assumed to be in comoving (not physical) coordinates.",
-                category=RuntimeWarning,
-            )
+        rigid_transform = RigidTransform.from_translation(
+            translation.to_comoving_value(transform_units)
+        )
         if boost:
             self._append_to_velocity_like_transform(rigid_transform)
         else:

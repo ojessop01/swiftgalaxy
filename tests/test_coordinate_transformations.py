@@ -1,6 +1,7 @@
 """Test routines handling coordinate transformations of :mod:`swiftgalaxy` objects."""
 
 import pytest
+import h5py
 import numpy as np
 import unyt as u
 from unyt.testing import assert_allclose_units
@@ -404,6 +405,27 @@ class TestManualCoordinateTransformations:
         msg = "Translation assumed to be in comoving"
         with pytest.warns(RuntimeWarning, match=msg):
             sg.translate(translation)
+
+    def test_translate_comoving_missing_consistent(self, toysnap):
+        """Check that all arrays are translated by the same amount if we have to guess."""
+        with h5py.File(toysnap["toysnap_filename"], "r+") as f:
+            f["Header"].attrs["Scale-factor"] = np.array([0.5])
+            f["Header"].attrs["Redshift"] = np.array([1.0])
+        sg = SWIFTGalaxy(
+            toysnap["toysnap_filename"],
+            None,
+            transforms_like_coordinates={"extra_coordinates"},
+        )
+        # these contain the same values
+        sg.gas.coordinates.convert_to_physical()
+        assert sg.gas.extra_coordinates.comoving
+        with pytest.warns(
+            RuntimeWarning, match="Translation assumed to be in comoving"
+        ):
+            sg.translate(u.unyt_array([1, 0, 0], u.kpc))
+        assert_allclose_units(
+            sg.gas.coordinates.to_comoving(), sg.gas.extra_coordinates
+        )
 
     @pytest.mark.parametrize("velocity_name", ("velocities", "extra_velocities"))
     @pytest.mark.parametrize("particle_name", _present_particle_types.values())
