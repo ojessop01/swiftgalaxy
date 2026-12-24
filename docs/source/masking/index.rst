@@ -247,7 +247,7 @@ other particle masks. For example, to select bound gas particles from an array:
 
 .. code-block:: python
 
-    bound_gas_temperatures = sg.gas.temperatures[bound_mask.gas]
+    bound_gas_temperatures = sg.gas.temperatures[bound_mask.gas.mask]
 
 This returns a masked copy of the temperature array, without masking the other particle
 data or changing the selection applied to ``sg``.

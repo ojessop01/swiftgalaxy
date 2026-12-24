@@ -642,7 +642,7 @@ class SOAP(_HaloCatalogue, HandleProvider):
     ::
 
         >>> cat = SOAP(
-        >>>     soap_file="/output/path/halo_properties_0050.hdf5"
+        >>>     soap_file="/output/path/halo_properties_0050.hdf5",
         >>>     soap_index=0,  # 1st entry in catalogue (indexed from 0)
         >>> )
         >>> cat.spherical_overdensity_200_crit.total_mass.to(u.Msun)
@@ -2242,7 +2242,7 @@ class Standalone(_HaloCatalogue):
 
     ::
 
-        sg = sg.mask_particles(mask_collection)
+        sg.mask_particles(mask_collection)
 
     We're now ready to proceed with analysis of the particles in the 1 Mpc spherical
     aperture using this ``sg`` object.

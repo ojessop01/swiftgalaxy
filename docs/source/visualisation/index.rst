@@ -23,7 +23,7 @@ box coordinates. For example:
 .. code-block:: python
 
    from swiftsimio.visualisation.projection import project_gas
-   sg = SWIFTGalaxy(..., auto_recenter=True)  # the default
+   sg = SWIFTGalaxy(..., auto_recentre=True)  # the default
    image = project_gas(
        sg,
        project="masses",
