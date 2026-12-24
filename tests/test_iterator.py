@@ -10,6 +10,7 @@ from swiftgalaxy.demo_data import (
     _toysnap_filename,
     ToyHF,
     _present_particle_types,
+    _n_g_all,
     _toysoap_virtual_snapshot_filename,
     _toysoap_membership_filebase,
     _toysoap_filename,
@@ -204,6 +205,35 @@ class TestSWIFTGalaxies:
                 assert_allclose_units(
                     sgs._solution[k], dense_solution[k], atol=0.001 * u.Mpc
                 )
+
+    def test_custom_spatial_offsets(self, toysnap):
+        """Check that custom offsets are relative to the centre, as for a SWIFTGalaxy."""
+        pytest.importorskip("velociraptor")
+        toyvr_filebase = toysnap["toysnap_filename"].parent / _toyvr_filebase.name
+        _create_toyvr(filebase=toyvr_filebase)
+        init_args = dict(
+            velociraptor_filebase=toyvr_filebase,
+            extra_mask=None,
+            centre_type="mbp",
+            # The most bound particle is at x=2.002, so this just reaches into the 2nd
+            # cell that starts at x=5. If the centre is taken at x=2.001 it doesn't.
+            custom_spatial_offsets=cosmo_array(
+                [[-0.5, 2.9985], [-0.5, 0.5], [-0.5, 0.5]],
+                u.Mpc,
+                comoving=True,
+                scale_factor=1.0,
+                scale_exponent=1,
+            ),
+        )
+        sg = SWIFTGalaxy(
+            toysnap["toysnap_filename"], Velociraptor(halo_index=0, **init_args)
+        )
+        assert sg.gas.masses.size == _n_g_all
+        sgs = SWIFTGalaxies(
+            toysnap["toysnap_filename"], Velociraptor(halo_index=[0], **init_args)
+        )
+        assert sgs.map(lambda sg: sg.gas.masses.size) == [_n_g_all]
+        _remove_toyvr(filebase=toyvr_filebase)
 
     def test_iteration_order(self, sgs):
         """Check that the iteration order is that computed for the two optimizations."""
