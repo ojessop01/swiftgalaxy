@@ -693,6 +693,17 @@ class TestVelociraptorWithSWIFTGalaxy:
                     continue
                 assert getattr(particle_dataset, f"_{field_name}") is None
 
+    def test_id_particle_dataset_name(self, tmp_path_factory, vr):
+        """Check that we can use a custom name for the particle ids."""
+        toysnap_filename = (
+            tmp_path_factory.mktemp(_toysnap_filename.parent) / _toysnap_filename.name
+        )
+        _create_toysnap(snapfile=toysnap_filename, alt_id_name="MyIds")
+        sg = SWIFTGalaxy(toysnap_filename, vr, id_particle_dataset_name="my_ids")
+        assert sg.gas.masses.size == _n_g_1
+        assert sg.gas.my_ids.size == _n_g_1
+        _remove_toysnap(snapfile=toysnap_filename)
+
     @pytest.mark.parametrize("centre_type", ("", "minpot", "mbp", "_gas", "_star"))
     def test_centre_in_particles(self, web_examples_tmpdir, centre_type):
         """
