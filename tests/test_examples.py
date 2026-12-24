@@ -1,6 +1,7 @@
 """Test running the examples that come with :mod:`swiftgalaxy`."""
 
 from pathlib import Path
+from unittest.mock import MagicMock
 import pytest
 import unyt as u
 from swiftsimio import cosmo_array, mask
@@ -98,6 +99,22 @@ class TestWebExampleData:
         )
         # make sure data readable
         sg.gas.temperatures
+
+    def test_interrupted_download(self, web_examples_tmpdir, monkeypatch):
+        """Check that we don't leave an incomplete file that looks like the example."""
+
+        def interrupted_content(chunk_size):
+            yield b"incomplete"
+            raise ConnectionError
+
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.headers = {}
+        response.iter_content = interrupted_content
+        monkeypatch.setattr("requests.get", lambda *args, **kwargs: response)
+        with pytest.raises(ConnectionError):
+            web_examples_tmpdir.soap
+        assert list(web_examples_tmpdir._demo_data_dir.iterdir()) == []
 
     def test_remove(self, web_examples_tmpdir):
         """Check that example data files get cleaned up on request."""

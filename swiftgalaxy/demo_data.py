@@ -192,7 +192,6 @@ class WebExamples(object):
             return
 
         import requests
-        from requests.exceptions import HTTPError
 
         try:
             from tqdm.auto import tqdm
@@ -206,8 +205,11 @@ class WebExamples(object):
             r.raise_for_status()
             total_size_in_bytes = int(r.headers.get("content-length", 0))
             chunk_size = 8192
+            # use a temporary name until complete so that if we're interrupted we don't
+            # mistake a partial file for the example file next time
+            partial_file = file_location.with_name(f"{file_location.name}.part")
             try:
-                with open(file_location, "wb") as f:
+                with open(partial_file, "wb") as f:
                     if show_progressbar:  # pragma: no branch
                         progressbar = tqdm(
                             total=total_size_in_bytes,
@@ -221,11 +223,9 @@ class WebExamples(object):
                         f.write(chunk)
                     if show_progressbar:  # pragma: no branch
                         progressbar.close()
-            except HTTPError:  # pragma: no cover
-                Path(file_location).unlink(
-                    missing_ok=True
-                )  # (if) it wrote an empty file, kill it
-                raise
+                partial_file.replace(file_location)
+            finally:
+                partial_file.unlink(missing_ok=True)
 
     def __getattr__(self, attr: str) -> Path:
         """
