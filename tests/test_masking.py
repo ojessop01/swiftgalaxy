@@ -7,7 +7,7 @@ import unyt as u
 from unyt.testing import assert_allclose_units
 from swiftsimio import cosmo_quantity
 from swiftgalaxy import MaskCollection, SWIFTGalaxy
-from swiftgalaxy.halo_catalogues import Standalone, Caesar
+from swiftgalaxy.halo_catalogues import Standalone
 from swiftgalaxy.demo_data import (
     ToyHF,
     _present_particle_types,
@@ -277,13 +277,24 @@ class TestMaskingSWIFTGalaxy:
                 sg_hf.get_bound_only_mask()
             return
         sg_hf.mask_particles(sg_hf.get_bound_only_mask())
-        if isinstance(sg_hf.halo_catalogue, Caesar) and not load_before:
-            with pytest.raises(RuntimeError):
-                for ptype in sg_hf.metadata.present_group_names:
-                    getattr(sg_hf, ptype).masses
-            return
         for ptype in sg_hf.metadata.present_group_names:
             getattr(sg_hf, ptype).masses
+
+    @pytest.mark.parametrize("first_mask", (np.s_[...], np.s_[::2]))
+    def test_apply_bound_only_mask_before_loading(self, sg_hf, first_mask):
+        """Check that the mask is for the particles selected when it was created."""
+        if isinstance(sg_hf.halo_catalogue, Standalone):
+            return  # doesn't define bound particles
+        bound_ids = sg_hf.gas.particle_ids
+        sg_hf.halo_catalogue.extra_mask = None
+        sg_region = SWIFTGalaxy(sg_hf.snapshot_filename, sg_hf.halo_catalogue)
+        selected_ids = sg_region.gas.particle_ids[first_mask]
+        expected_ids = selected_ids[np.isin(selected_ids, bound_ids)]
+        sg = SWIFTGalaxy(sg_hf.snapshot_filename, sg_hf.halo_catalogue)
+        sg.mask_particles(MaskCollection(gas=first_mask))
+        sg.mask_particles(sg.get_bound_only_mask())
+        assert sg.gas.masses.size == expected_ids.size
+        assert_allclose_units(sg.gas.particle_ids, expected_ids)
 
     def test_get_bound_only_mask_raises_without_halo_catalogue(self, sg_no_hf):
         """Check that getting a bound_only mask requires a halo catalogue."""
