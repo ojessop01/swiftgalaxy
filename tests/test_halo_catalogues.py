@@ -433,6 +433,19 @@ class TestHaloCataloguesMulti:
                 )
         _remove_toysnap(snapfile=toysnap_filename)
 
+    def test_metadata_not_masked(self, hf_multi):
+        """Check that properties of the whole catalogue aren't masked like galaxies."""
+        hf_multi._mask_multi_galaxy(0)
+        if isinstance(hf_multi, SOAP):
+            assert hf_multi.metadata.boxsize.shape == (3,)
+            assert hf_multi.metadata.scale_factor == 1.0
+            assert hf_multi.units.length == 1.0 * u.Mpc
+            assert hf_multi.bound_subhalo.enclose_radius.shape == (1,)
+        elif isinstance(hf_multi, Velociraptor):
+            assert hf_multi.a == 1.0
+            assert hf_multi.units.a == 1.0
+            assert hf_multi.masses.mvir.shape == tuple()
+
     def test_mask_index_list(self, hf_multi):
         """Check that we mask the list of indices."""
         if hf_multi._index_attr is None:
