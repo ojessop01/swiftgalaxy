@@ -1395,8 +1395,8 @@ class TestSOAP:
         tp = tmp_path_factory.mktemp(_toysoap_filename.parent)
         toysoap_filename = tp / _toysoap_filename.name
         incompatible_filename = tp / Path("incompatible.hdf5")
-        _create_toysoap(toysoap_filename)
-        _create_toysoap(incompatible_filename)
+        _create_toysoap(toysoap_filename, create_membership=False)
+        _create_toysoap(incompatible_filename, create_membership=False)
         m = mask(incompatible_filename)
         with pytest.raises(ValueError, match="Opening"):
             SOAP(toysoap_filename, soap_index=0, soap_mask=m)
@@ -1405,7 +1405,7 @@ class TestSOAP:
         """Check selecting by soap_index on a masked catalogue gets unmasked index."""
         tp = tmp_path_factory.mktemp(_toysoap_filename.parent)
         toysoap_filename = tp / _toysoap_filename.name
-        _create_toysoap(toysoap_filename)
+        _create_toysoap(toysoap_filename, create_membership=False)
         m = mask(toysoap_filename)
         m.constrain_spatial(
             [
