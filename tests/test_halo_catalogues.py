@@ -1420,6 +1420,20 @@ class TestSOAP:
         # whole box.
         assert soap.soap_index == 1
 
+    @pytest.mark.parametrize("soap_index", (-1, 1, [0, 1]))
+    def test_soap_index_outside_mask(self, tmp_path_factory, soap_index):
+        """Check that we can't select galaxies that aren't in the masked catalogue."""
+        tp = tmp_path_factory.mktemp(_toysoap_filename.parent)
+        toysoap_filename = tp / _toysoap_filename.name
+        _create_toysoap(toysoap_filename, create_membership=False)
+        m = mask(toysoap_filename)
+        # contains 1 galaxy
+        m.constrain_spatial(
+            [[0 * m.metadata.boxsize[0], 0.5 * m.metadata.boxsize[0]], None, None]
+        )
+        with pytest.raises(IndexError, match="out of range"):
+            SOAP(toysoap_filename, soap_index=soap_index, soap_mask=m)
+
 
 class TestSOAPWithSWIFTGalaxy:
     """

@@ -728,6 +728,9 @@ class SOAP(_HaloCatalogue, HandleProvider):
         ValueError
             If the mask is constrained, and the constraint is a method other than
             ``"constrain_spatial"``.
+
+        IndexError
+            If any index is outside of the masked catalogue.
         """
         if soap_mask.constrained is None:
             return soap_index
@@ -736,14 +739,17 @@ class SOAP(_HaloCatalogue, HandleProvider):
                 "swiftgalaxy.halo_catalogues.SOAP does not support masks where "
                 f"{soap_mask.constrained} was used."
             )
-        masked_offsets = np.r_[
-            0,
-            np.cumsum(
-                np.where(soap_mask.cell_mask["shared"], soap_mask.counts["shared"], 0)[
-                    :-1
-                ]
-            ),
-        ]
+        masked_counts = np.where(
+            soap_mask.cell_mask["shared"], soap_mask.counts["shared"], 0
+        )
+        if np.any(np.less(soap_index, 0)) or np.any(
+            np.greater_equal(soap_index, masked_counts.sum())
+        ):
+            raise IndexError(
+                f"soap_index {soap_index} is out of range for a masked catalogue with "
+                f"{masked_counts.sum()} rows."
+            )
+        masked_offsets = np.r_[0, np.cumsum(masked_counts[:-1])]
         cell_index = np.searchsorted(masked_offsets, soap_index, side="right") - 1
         offset_in_cell = soap_index - masked_offsets[cell_index]
         full_index = soap_mask.offsets["shared"][cell_index] + offset_in_cell
