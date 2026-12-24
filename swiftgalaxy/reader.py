@@ -2329,8 +2329,11 @@ class SWIFTGalaxy(SWIFTDataset):
             raise RuntimeError(
                 "Cannot get a bound_only mask without an associated halo catalogue."
             )
+        # The mask is evaluated lazily, possibly after more masks are applied to this
+        # object (maybe including the mask being created here), but it needs to match the
+        # current selection. A shallow copy keeps a record of the current selection.
         return self.halo_catalogue._generate_bound_only_mask(
-            self, mask_loaded=False, load_masked=True
+            copy(self), mask_loaded=False, load_masked=True
         )
 
     def mask_particles(self, mask_collection: MaskCollection) -> None:

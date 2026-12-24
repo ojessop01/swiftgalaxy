@@ -1305,8 +1305,13 @@ class Velociraptor(_HaloCatalogue):
                     else self._particles
                 )
                 assert not isinstance(particles, list)  # placate mypy
+                particle_ids = (
+                    getattr(sg, group_name).particle_ids
+                    if load_masked
+                    else getattr(sg, group_name)._particle_dataset.particle_ids
+                )
                 mask = np.isin(
-                    getattr(sg, group_name)._particle_dataset.particle_ids,
+                    particle_ids,
                     cosmo_array(
                         particles.particle_ids,
                         comoving=particles.groups_instance.catalogue.units.comoving,
@@ -1902,15 +1907,6 @@ class Caesar(_HaloCatalogue):
                     mask,
                 )
                 if load_masked:
-                    # RecursionError unless the _extra_mask was previously evaluated,
-                    # but if we've combined masks before that happens it's too late now.
-                    if not getattr(sg._extra_mask, group_name)._evaluated:
-                        raise RuntimeError(
-                            f"Cannot evaluate mask for {group_name}. Try loading at "
-                            "least one particle property (e.g. "
-                            f"`{group_name}.particle_ids`) before calling "
-                            "`get_bound_only_mask`."
-                        )
                     return mask[getattr(sg._extra_mask, group_name).mask]
                 else:
                     return mask
