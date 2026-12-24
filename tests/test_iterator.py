@@ -1,5 +1,6 @@
 """Test the tools for iterating over :class:`~swiftgalaxy.reader.SWIFTGalaxy`s."""
 
+import h5py
 import pytest
 import re
 from pathlib import Path
@@ -75,11 +76,10 @@ class TestSWIFTGalaxies:
             cosmo_array(
                 np.array(
                     [
-                        [[0.01, 0.99], [0.01, 0.99], [0.01, 0.99]],
-                        [[1.01, 1.99], [0.01, 0.99], [0.01, 0.99]],
+                        [[1.5, 3.5], [4.0, 6.0], [4.0, 6.0]],
+                        [[6.5, 8.5], [4.0, 6.0], [4.0, 6.0]],
                     ]
-                )
-                * np.array([[[5], [10], [10]]]),
+                ),
                 u.Mpc,
                 comoving=True,
                 scale_factor=1.0,
@@ -204,6 +204,45 @@ class TestSWIFTGalaxies:
                 assert_allclose_units(
                     sgs._solution[k], dense_solution[k], atol=0.001 * u.Mpc
                 )
+
+    @pytest.mark.parametrize("optimize_iteration", ("dense", "sparse"))
+    def test_drifted_particles(self, toysnap, optimize_iteration):
+        """Check that we select particles that drifted a little bit out of their cell."""
+        with h5py.File(toysnap["toysnap_filename"], "r+") as f:
+            # first gas particle is in the first cell that has its upper edge at x=5
+            f["PartType0/Coordinates"][0] = [5.01, 5.0, 5.0]
+            max_positions = f["Cells/MaxPositions/PartType0"][()].astype(float)
+            max_positions[0, 0] = 5.01
+            del f["Cells/MaxPositions/PartType0"]
+            f["Cells/MaxPositions/PartType0"] = max_positions
+        sgs = SWIFTGalaxies(
+            toysnap["toysnap_filename"],
+            Standalone(
+                centre=cosmo_array(
+                    [[5.305, 5.0, 5.0], [2.0, 2.0, 2.0]],
+                    u.Mpc,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=1,
+                ),
+                velocity_centre=cosmo_array(
+                    [[0, 0, 0]] * 2,
+                    u.km / u.s,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=0,
+                ),
+                spatial_offsets=cosmo_array(
+                    [[-0.3, 0.3]] * 3,
+                    u.Mpc,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=1,
+                ),
+            ),
+            optimize_iteration=optimize_iteration,
+        )
+        assert sgs.map(lambda sg: 1 in sg.gas.particle_ids)[0]
 
     def test_iteration_order(self, sgs):
         """Check that the iteration order is that computed for the two optimizations."""
