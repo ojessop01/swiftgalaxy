@@ -430,7 +430,8 @@ class MaskCollection(object):
             The requested :class:`~swiftgalaxy.masks.LazyMask` from the ``_masks``.
         """
         try:
-            return self._masks[attr]
+            # self._masks would recurse if it's not set yet (e.g. when unpickling)
+            return self.__dict__["_masks"][attr]
         except KeyError:
             raise AttributeError(
                 f"'MaskCollection' has no attribute '{attr}' (and not a key of `_masks`)"

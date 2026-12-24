@@ -1,5 +1,6 @@
 """Test the handling of coordinates evaluated from the directly stored coordinates."""
 
+from copy import copy, deepcopy
 import pytest
 import numpy as np
 import unyt as u
@@ -39,6 +40,18 @@ class TestCartesianCoordinates:
             coordinate_name,
         )
         assert_allclose_units(cartesian_coordinate, coordinate, rtol=1.0e-4, atol=tol)
+
+    def test_missing_attribute(self, sg):
+        """Check that python's usual handling of missing attributes works."""
+        assert not hasattr(sg.gas.cartesian_coordinates, "not_a_coordinate")
+        with pytest.raises(AttributeError, match="has no attribute"):
+            sg.gas.cartesian_coordinates.not_a_coordinate
+
+    @pytest.mark.parametrize("copy_function", (copy, deepcopy))
+    def test_copy_helper(self, sg, copy_function):
+        """Check that the helper can be copied."""
+        copied = copy_function(sg.gas.cartesian_coordinates)
+        assert_allclose_units(copied.x, sg.gas.cartesian_coordinates.x)
 
 
 class TestSphericalCoordinates:
