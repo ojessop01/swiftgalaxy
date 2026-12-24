@@ -374,6 +374,40 @@ class TestSWIFTGalaxies:
         if isinstance(hf_multi, Standalone):
             _remove_toysnap(snapfile=toysnap_filename)
 
+    def test_modify_galaxy_in_place(self, toysnap):
+        """Check that modifying one galaxy's arrays doesn't modify those of the next."""
+        sgs = SWIFTGalaxies(
+            toysnap["toysnap_filename"],
+            Standalone(
+                centre=cosmo_array(
+                    [[2.0] * 3, [2.1] * 3, [2.2] * 3],
+                    u.Mpc,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=1,
+                ),
+                velocity_centre=cosmo_array(
+                    [[0, 0, 0]] * 3,
+                    u.km / u.s,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=0,
+                ),
+                spatial_offsets=cosmo_array(
+                    [[-0.5, 0.5]] * 3,
+                    u.Mpc,
+                    comoving=True,
+                    scale_factor=1.0,
+                    scale_exponent=1,
+                ),
+            ),
+        )
+        # only a problem if the data are shared
+        assert len(sgs._solution["regions"]) == 1
+        for sg in sgs:
+            assert np.allclose(sg.gas.masses.to_comoving_value(u.solMass), 1e3)
+            sg.gas.masses.convert_to_units(u.g)
+
     def test_args_kwargs_to_map(self, sgs):
         """Make sure that we can pass extra args & kwargs to a function given to map."""
         extra_arg = [("foo",), ("bar",)]

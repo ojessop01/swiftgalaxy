@@ -33,7 +33,7 @@ from swiftsimio.objects import cosmo_array
 from swiftsimio.masks import SWIFTMask
 from swiftsimio._file_utils import open_path_or_handle
 from swiftgalaxy.halo_catalogues import _HaloCatalogue
-from swiftgalaxy.masks import MaskCollection, LazyMask
+from swiftgalaxy.masks import MaskCollection, LazyMask, MaskType
 
 from typing import Union, Optional, Set, Callable, TYPE_CHECKING, cast
 from pathlib import Path
@@ -200,6 +200,30 @@ def _apply_rigid_transform(
     if not coords.comoving:
         retval.convert_to_physical()
     return retval
+
+
+def _masked_copy(data: cosmo_array, mask: MaskType) -> cosmo_array:
+    """
+    Mask an array, ensuring that the result does not share memory with the input.
+
+    Boolean and integer array masks always give a copy, but slices and ``Ellipsis`` give a
+    view into the input array. Only make an explicit copy when it's needed.
+
+    Parameters
+    ----------
+    data : :class:`~swiftsimio.objects.cosmo_array`
+        The array to be masked.
+
+    mask : :obj:`slice`, :obj:`Ellipsis` or :class:`~numpy.ndarray`
+        The mask to apply.
+
+    Returns
+    -------
+    :class:`~swiftsimio.objects.cosmo_array`
+        The masked copy of the array.
+    """
+    masked_data = data[mask]
+    return masked_data.copy() if np.may_share_memory(masked_data, data) else masked_data
 
 
 def _data_read_wrapper(prop: str) -> Callable:
@@ -1949,7 +1973,7 @@ class SWIFTGalaxy(SWIFTDataset):
                             setattr(
                                 new_named_columns_helper._named_column_dataset,
                                 f"_{named_column}",
-                                data[mask.mask],
+                                _masked_copy(data, mask.mask),
                             )
                 else:
                     data = getattr(
@@ -1957,7 +1981,9 @@ class SWIFTGalaxy(SWIFTDataset):
                     )
                     if data is not None:
                         setattr(
-                            new_particle_dataset_helper, field_name, data[mask.mask]
+                            new_particle_dataset_helper,
+                            field_name,
+                            _masked_copy(data, mask.mask),
                         )
             # cartesian_coordinates return a reference to coordinates on-the-fly:
             # no need to initialise here.
@@ -1965,25 +1991,33 @@ class SWIFTGalaxy(SWIFTDataset):
                 new_particle_dataset_helper._spherical_coordinates = dict()
                 for c in ("_r", "_theta", "_phi"):
                     new_particle_dataset_helper._spherical_coordinates[c] = (
-                        particle_dataset_helper._spherical_coordinates[c][mask.mask]
+                        _masked_copy(
+                            particle_dataset_helper._spherical_coordinates[c], mask.mask
+                        )
                     )
             if particle_dataset_helper._spherical_velocities is not None:
                 new_particle_dataset_helper._spherical_velocities = dict()
                 for c in ("_v_r", "_v_t", "_v_p"):
-                    new_particle_dataset_helper._spherical_velocities[c] = (
-                        particle_dataset_helper._spherical_velocities[c][mask.mask]
+                    new_particle_dataset_helper._spherical_velocities[c] = _masked_copy(
+                        particle_dataset_helper._spherical_velocities[c], mask.mask
                     )
             if particle_dataset_helper._cylindrical_coordinates is not None:
                 new_particle_dataset_helper._cylindrical_coordinates = dict()
                 for c in ("_rho", "_phi", "_z"):
                     new_particle_dataset_helper._cylindrical_coordinates[c] = (
-                        particle_dataset_helper._cylindrical_coordinates[c][mask.mask]
+                        _masked_copy(
+                            particle_dataset_helper._cylindrical_coordinates[c],
+                            mask.mask,
+                        )
                     )
             if particle_dataset_helper._cylindrical_velocities is not None:
                 new_particle_dataset_helper._cylindrical_velocities = dict()
                 for c in ("_v_rho", "_v_phi", "_v_z"):
                     new_particle_dataset_helper._cylindrical_velocities[c] = (
-                        particle_dataset_helper._cylindrical_velocities[c][mask.mask]
+                        _masked_copy(
+                            particle_dataset_helper._cylindrical_velocities[c],
+                            mask.mask,
+                        )
                     )
         if mask_collection is not None:
             sg._extra_mask = sg._extra_mask.combined_with(mask_collection, sg=sg)
