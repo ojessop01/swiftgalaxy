@@ -409,7 +409,8 @@ class MaskCollection(object):
         MaskCollection
             The collection of masks set to provided values, or the default ``Ellipsis``.
         """
-        return cls(**{k: LazyMask(mask=masks.get(k, Ellipsis)) for k in mask_types})
+        # missing entries give `None`, which is replaced by `Ellipsis` on initialization
+        return cls(**{k: masks.get(k) for k in mask_types})
 
     def __getattr__(self, attr: str) -> LazyMask:
         """

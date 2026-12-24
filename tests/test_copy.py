@@ -120,6 +120,15 @@ class TestCopyDataset:
             atol=abstol_nd,
         )
 
+    def test_deepcopy_dataset_shape(self, sg):
+        """Test that array shapes are preserved, whether already loaded or not."""
+        sg.gas.masses
+        ds_copy = deepcopy(sg.gas)
+        assert ds_copy.masses.shape == sg.gas.masses.shape
+        assert ds_copy.coordinates.shape == sg.gas.coordinates.shape
+        nc_copy = deepcopy(sg.gas.hydrogen_ionization_fractions)
+        assert nc_copy.neutral.shape == sg.gas.masses.shape
+
 
 class TestCopyNamedColumns:
     """Test copying instances of the named column dataset helper class."""
