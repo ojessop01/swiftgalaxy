@@ -1885,7 +1885,8 @@ class Caesar(_HaloCatalogue):
                 :class:`~numpy.ndarray`
                     The mask that selects bound particles.
                 """
-                if not hasattr(cat, list_names[group_name]):
+                # caesar doesn't assign all particle types (e.g. neutrinos) to groups
+                if not hasattr(cat, list_names.get(group_name, "")):
                     return null_slice
                 mask = getattr(cat, list_names[group_name])
                 mask = mask[
