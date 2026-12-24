@@ -8,6 +8,7 @@ interest within a single simulation snapshot.
 Parallelization is not yet implemented but is prioritized for future release.
 """
 
+from copy import copy
 import numpy as np
 import unyt as u
 from swiftsimio import mask, cosmo_array
@@ -543,14 +544,18 @@ class SWIFTGalaxies(HandleProvider):
             region_mask.constrain_spatial(region)
             self._start_server(region_mask)
             for igalaxy in target_indices:
-                self.halo_catalogue._mask_multi_galaxy(igalaxy)
-                server_mask = self.halo_catalogue._get_extra_mask(
+                # Each galaxy needs its own catalogue. If they shared one then moving on
+                # to the next galaxy would change the properties of the previous ones, and
+                # which particles they select if their masks aren't evaluated yet.
+                halo_catalogue = copy(self.halo_catalogue)
+                halo_catalogue._mask_multi_galaxy(igalaxy)
+                server_mask = halo_catalogue._get_extra_mask(
                     self._server, mask_loaded=False
                 )
                 swift_galaxy = self._server._data_copy(
                     server_mask, _data_server=self._server
                 )
-                swift_galaxy.halo_catalogue = self.halo_catalogue
+                swift_galaxy.halo_catalogue = halo_catalogue
                 if self.auto_recentre and self.coordinate_frame_from is not None:
                     raise ValueError(
                         "Cannot use coordinate_frame_from with auto_recentre=True."
@@ -575,10 +580,9 @@ class SWIFTGalaxies(HandleProvider):
                         self.coordinate_frame_from._velocity_like_transform, boost=True
                     )
                 elif self.auto_recentre:
-                    swift_galaxy.recentre(self.halo_catalogue.centre)
-                    swift_galaxy.recentre_velocity(self.halo_catalogue.velocity_centre)
+                    swift_galaxy.recentre(halo_catalogue.centre)
+                    swift_galaxy.recentre_velocity(halo_catalogue.velocity_centre)
                 yield swift_galaxy
-                self.halo_catalogue._unmask_multi_galaxy()
 
     def map(
         self,
