@@ -445,6 +445,21 @@ class TestHaloCataloguesMulti:
         indices_with_mask = getattr(hf_multi, hf_multi._index_attr[1:])
         assert indices_with_mask == 0
 
+    def test_mask_reordered_targets(self, hf_multi_forwards_and_backwards):
+        """Check that we mask by position in the target list, not by index value."""
+        hf_multi, hf_multi_backwards = hf_multi_forwards_and_backwards
+        if hf_multi._index_attr is None or isinstance(hf_multi, SOAP):
+            # Standalone has no index, SOAP sorts its targets
+            return
+        index_attr = hf_multi._index_attr[1:]
+        for position, index in enumerate([1, 0]):
+            hf_multi._mask_multi_galaxy(index)
+            hf_multi_backwards._mask_multi_galaxy(position)
+            assert getattr(hf_multi_backwards, index_attr) == index
+            assert_allclose_units(hf_multi_backwards.centre, hf_multi.centre)
+            if isinstance(hf_multi, Velociraptor):
+                assert hf_multi_backwards.masses.mvir == hf_multi.masses.mvir
+
     def test_masked_catalogue_matches(self, hf_multi):
         """Test that a masked multi-catalogue agrees with the single-object equivalent."""
         mask_index = 0

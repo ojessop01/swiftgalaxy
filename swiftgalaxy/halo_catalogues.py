@@ -182,12 +182,7 @@ class _HaloCatalogue(ABC):
         --------
         swiftgalaxy.halo_catalogues._HaloCatalogue._unmask_multi_galaxy
         """
-        if self._index_attr is None:
-            self._multi_galaxy_index_mask = index
-        else:
-            self._multi_galaxy_index_mask = int(
-                np.argmax(np.array(getattr(self, self._index_attr)) == index)
-            )
+        self._multi_galaxy_index_mask = int(index)
         self._multi_galaxy_catalogue_mask = index
         return
 
