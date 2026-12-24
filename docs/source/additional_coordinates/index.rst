@@ -152,13 +152,13 @@ the unit vectors.
     + ``cylindrical_velocities.rho``:
         + ``cylindrical_velocities.R``
         + ``cylindrical_velocities.radius``
-    + ``cylindrical_coordinates.phi``:
+    + ``cylindrical_velocities.phi``:
         + ``cylindrical_velocities.lon``
         + ``cylindrical_velocities.longitude``
         + ``cylindrical_velocities.az``
         + ``cylindrical_velocities.azimuth``
     + ``cylindrical_velocities.z``
-        + ``cylindrical_coordinates.height``
+        + ``cylindrical_velocities.height``
 
 Cartesian coordinates
 ---------------------

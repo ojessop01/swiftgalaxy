@@ -1282,7 +1282,7 @@ class _SWIFTGroupDatasetHelper(__SWIFTGroupDataset):
         + ``cylindrical_velocities.rho``:
             + ``cylindrical_velocities.R``
             + ``cylindrical_velocities.radius``
-        + ``cylindrical_coordinates.phi``:
+        + ``cylindrical_velocities.phi``:
             + ``cylindrical_velocities.lon``
             + ``cylindrical_velocities.longitude``
             + ``cylindrical_velocities.az``
@@ -1438,7 +1438,7 @@ class SWIFTGalaxy(SWIFTDataset):
         Name of the dataset containing the particle IDs, assumed to be the same
         for all present particle types.
 
-    coordinates_dataset_name : :obj:`str` (optional), default: ``"velocities"``
+    coordinates_dataset_name : :obj:`str` (optional), default: ``"coordinates"``
         Name of the dataset containing the particle spatial coordinates,
         assumed to be the same for all present particle types.
 
@@ -1743,7 +1743,7 @@ class SWIFTGalaxy(SWIFTDataset):
             Name of the dataset containing the particle IDs, assumed to be the same
             for all present particle types.
 
-        coordinates_dataset_name : :obj:`str`, default: ``'velocities'``
+        coordinates_dataset_name : :obj:`str`, default: ``'coordinates'``
             Name of the dataset containing the particle spatial coordinates,
             assumed to be the same for all present particle types.
 

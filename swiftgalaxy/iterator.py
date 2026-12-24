@@ -155,7 +155,7 @@ class SWIFTGalaxies(HandleProvider):
         iteration_order = sgs.iteration_order  # be aware of the order of iteration
         for sg in sgs:
             # some analysis involving the pre-loaded data fields goes here:
-            sg.element_abundances.carbon
+            sg.gas.element_mass_fractions.carbon
             sg.dark_matter.coordinates
             sg.stars.velocities
 
@@ -177,10 +177,10 @@ class SWIFTGalaxies(HandleProvider):
         def analysis(sg):
             # this function can also have additional args & kwargs, if needed
             # it should only access the pre-loaded data fields
-            sg.element_abundances.carbon
+            sg.gas.element_mass_fractions.carbon
             sg.dark_matter.coordinates
             sg.stars.velocities
-            return sg.element_abundances.carbon.mean()
+            return sg.gas.element_mass_fractions.carbon.mean()
 
         # map accepts arguments `args` and `kwargs`, passed through to function, if needed
         result = sgs.map(analysis)
@@ -679,7 +679,7 @@ class SWIFTGalaxies(HandleProvider):
                 SOAP("my_soap.hdf5",
                 soap_index=[11, 22, 33]),
             )
-            my_result = sg.map(
+            my_result = sgs.map(
                 dm_median_position,
                 args=[
                     (my_extra_arg_1_for_galaxy_11, my_extra_arg_2_for_galaxy_11),
